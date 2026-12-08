@@ -9,8 +9,9 @@ Derisquage du footer d'usage : source confirmee (voir le CdC `hyper_claude_mac_w
   - Reponse : tableau `limits` avec, notamment :
       kind="session"    -> % de la session courante (fenetre 5 h)
       kind="weekly_all" -> % hebdomadaire tous modeles, HORS Fable
-      kind="weekly_scoped" (scope.model = Fable) -> limite Fable, suivie a part.
-    Repli sur `five_hour.utilization` / `seven_day.utilization` si `limits` absent.
+      kind="weekly_scoped" (scope.model.display_name = "Fable") -> % hebdo Fable.
+    Repli sur `five_hour.utilization` / `seven_day.utilization` si `limits` absent
+    (pas de repli pour Fable : sans entree scopee, la ligne n'est pas affichee).
 
 Principes : stdlib uniquement, aucune ecriture, jamais de log du token ni de la reponse
 brute. En cas d'echec (token absent/expire, reseau, format), l'usage est marque
@@ -43,6 +44,9 @@ class UsageSnapshot:
     weekly_resets_at: Optional[str] = None
     session_severity: Optional[str] = None
     weekly_severity: Optional[str] = None
+    fable_percent: Optional[float] = None
+    fable_resets_at: Optional[str] = None
+    fable_severity: Optional[str] = None
     error: Optional[str] = None
 
     def to_dict(self) -> dict:
@@ -98,8 +102,16 @@ def _percent(value) -> Optional[float]:
         return None
 
 
+def _scoped_model(item: dict) -> Optional[str]:
+    """Nom du modele d'une limite scopee (`scope.model.display_name`), en minuscules."""
+    scope = item.get("scope")
+    model = scope.get("model") if isinstance(scope, dict) else None
+    name = model.get("display_name") if isinstance(model, dict) else None
+    return name.lower() if isinstance(name, str) else None
+
+
 def parse_usage(data: dict) -> UsageSnapshot:
-    """Extrait session (%) et semaine tous-modeles-hors-Fable (%) de la reponse.
+    """Extrait session (%), semaine tous-modeles-hors-Fable (%) et semaine Fable (%).
 
     Prefere le tableau `limits` (canonique, porte la severite) ; repli sur les fenetres
     `five_hour` / `seven_day`.
@@ -122,6 +134,10 @@ def parse_usage(data: dict) -> UsageSnapshot:
             snap.weekly_percent = _percent(item.get("percent"))
             snap.weekly_resets_at = item.get("resets_at")
             snap.weekly_severity = item.get("severity")
+        elif kind == "weekly_scoped" and _scoped_model(item) == "fable":
+            snap.fable_percent = _percent(item.get("percent"))
+            snap.fable_resets_at = item.get("resets_at")
+            snap.fable_severity = item.get("severity")
 
     # Repli sur les fenetres nommees si `limits` n'a rien donne.
     if snap.session_percent is None:

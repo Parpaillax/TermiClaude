@@ -57,6 +57,40 @@ class ParseUsageTests(unittest.TestCase):
         snap = usage.parse_usage(SAMPLE)
         self.assertEqual(snap.weekly_percent, 23.0)
 
+    def test_parses_fable_scoped_limit(self):
+        data = {"limits": [
+            {"kind": "weekly_all", "percent": 18, "severity": "normal"},
+            {"kind": "weekly_scoped", "percent": 2, "severity": "warning",
+             "resets_at": "2026-12-14T11:00:00.404031+00:00",
+             "scope": {"model": {"id": None, "display_name": "Fable"}, "surface": None}},
+        ]}
+        snap = usage.parse_usage(data)
+        self.assertEqual(snap.fable_percent, 2.0)
+        self.assertEqual(snap.fable_severity, "warning")
+        self.assertTrue(snap.fable_resets_at.startswith("2026-12-14"))
+        self.assertEqual(snap.weekly_percent, 18.0)
+
+    def test_other_scoped_model_is_not_fable(self):
+        data = {"limits": [
+            {"kind": "session", "percent": 10},
+            {"kind": "weekly_scoped", "percent": 50,
+             "scope": {"model": {"display_name": "Opus"}}},
+        ]}
+        snap = usage.parse_usage(data)
+        self.assertIsNone(snap.fable_percent)
+
+    def test_fable_absent_without_scoped_limit(self):
+        data = {"five_hour": {"utilization": 40}, "seven_day": {"utilization": 55}}
+        snap = usage.parse_usage(data)
+        self.assertIsNone(snap.fable_percent)
+
+    def test_null_scope_does_not_crash(self):
+        data = {"limits": [{"kind": "weekly_scoped", "percent": 5, "scope": None},
+                           {"kind": "session", "percent": 10}]}
+        snap = usage.parse_usage(data)
+        self.assertIsNone(snap.fable_percent)
+        self.assertTrue(snap.available)
+
 
 class ReadTokenTests(unittest.TestCase):
     def test_reads_access_token(self):

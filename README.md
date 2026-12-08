@@ -100,9 +100,10 @@ l'UI). Source confirmee et testee en live :
 - **Endpoint** : `GET https://api.anthropic.com/api/oauth/usage`
   (headers `Authorization: Bearer <token>` + `anthropic-beta: oauth-2025-04-20`).
 - **Token** : Keychain macOS, service `Claude Code-credentials` -> `claudeAiOauth.accessToken`.
-- **Extraction** : tableau `limits` -> `kind="session"` (% session) et `kind="weekly_all"`
-  (% hebdo tous modeles, **hors Fable** : Fable a sa propre limite `weekly_scoped`). Repli
-  sur `five_hour` / `seven_day`.
+- **Extraction** : tableau `limits` -> `kind="session"` (% session), `kind="weekly_all"`
+  (% hebdo tous modeles, **hors Fable**) et `kind="weekly_scoped"` dont
+  `scope.model.display_name` vaut `Fable` (% hebdo Fable). Repli sur `five_hour` /
+  `seven_day` pour session et semaine ; pas de repli pour Fable.
 - **Robustesse** : stdlib seule (`urllib`), aucune ecriture, jamais de log du token ; toute
   erreur (token absent/expire, reseau, format) -> `available=false` avec motif, jamais de
   valeur inventee.
@@ -130,7 +131,8 @@ et rend un menu natif.
   systeme). Une fenetre a onglet unique est fermee ; dans une fenetre multi-onglets, seul le
   shell de l'onglet vise recoit `exit` - Terminal n'expose pas de fermeture d'onglet isolee
   qui soit sure pour les onglets voisins, qui peuvent porter d'autres sessions.
-- **Footer** : `Session` et `Semaine` avec mini-barre + pourcentage (via `usage.py`, couleur
+- **Footer** : `Session`, `Semaine` et `Fable` (ligne omise si l'API ne fournit pas de
+  limite Fable) avec mini-barre + pourcentage (via `usage.py`, couleur
   selon la severite), et sous-ligne d'echeance de reset en heure locale (`reset 17h10` si
   c'est aujourd'hui, `reset 31/08 13h00` sinon), ou `Usage indisponible` a defaut - jamais
   de valeur inventee.

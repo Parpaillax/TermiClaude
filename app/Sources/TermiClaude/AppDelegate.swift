@@ -222,6 +222,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let usage, usage.available {
             menu.addItem(usageItem("Session", usage.sessionPercent, usage.sessionSeverity, usage.sessionResetsAt))
             menu.addItem(usageItem("Semaine", usage.weeklyPercent, usage.weeklySeverity, usage.weeklyResetsAt))
+            // Limite hebdo propre a Fable (hors "Semaine") : affichee seulement si l'API la fournit.
+            if usage.fablePercent != nil {
+                menu.addItem(usageItem("Fable", usage.fablePercent, usage.fableSeverity, usage.fableResetsAt))
+            }
         } else {
             menu.addItem(disabled("Usage indisponible"))
         }

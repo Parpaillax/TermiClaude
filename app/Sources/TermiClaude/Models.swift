@@ -23,5 +23,8 @@ struct Usage: Decodable {
     let weeklySeverity: String?
     let sessionResetsAt: String?
     let weeklyResetsAt: String?
+    let fablePercent: Double?
+    let fableSeverity: String?
+    let fableResetsAt: String?
     let error: String?
 }
